@@ -1,0 +1,24 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sql-tutor"
+version = "0.1.0"
+description = "Interactive SQL learning TUI for Quantitative Finance — Durham Business School"
+authors = [{name = "Sitraka Forler", email = "s.forler@durham.ac.uk"}]
+requires-python = ">=3.11"
+dependencies = [
+    "textual>=0.61.0",
+    "duckdb>=0.10.0",
+    "rich>=13.7.0",
+    "typer>=0.12.0",
+    "pandas>=2.2.0",
+    "numpy>=1.26.0",
+]
+
+[project.scripts]
+sql-tutor = "sql_tutor.__main__:cli"
+
+[tool.hatch.build.targets.wheel]
+packages = ["sql_tutor"]
