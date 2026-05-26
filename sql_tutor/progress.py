@@ -16,9 +16,9 @@ DB_PATH = Path.home() / ".sql_tutor_progress.db"
 class ProgressTracker:
     """Records and retrieves per-student exercise completion."""
 
-    def __init__(self, student_name: str) -> None:
+    def __init__(self, student_name: str, db_path: str = str(DB_PATH)) -> None:
         self.student_name = student_name
-        self._conn = sqlite3.connect(str(DB_PATH))
+        self._conn = sqlite3.connect(db_path)
         self._ensure_schema()
 
     def _ensure_schema(self) -> None:

@@ -43,6 +43,7 @@ from textual.widgets import (
 )
 
 from sql_tutor.database import create_connection
+from sql_tutor.welcome import WelcomeScreen
 from sql_tutor.exercises import (
     EXERCISES,
     EXERCISE_INDEX,
@@ -52,7 +53,7 @@ from sql_tutor.exercises import (
     TIER_COLOUR,
 )
 from sql_tutor.grader import GradeResult, Grader
-from sql_tutor.progress import ProgressTracker
+from sql_tutor.progress import DB_PATH as DB_PATH_CLI, ProgressTracker
 
 log = logging.getLogger(__name__)
 
@@ -272,12 +273,14 @@ class SQLTutorApp(App[None]):
     current_exercise: reactive[Exercise | None] = reactive(None)
     hint_level: reactive[int] = reactive(0)
 
-    def __init__(self, student_name: str = "student") -> None:
+    def __init__(self, student_name: str = "") -> None:
         super().__init__()
         self.student_name = student_name
         self._conn    = create_connection()
         self._grader  = Grader(self._conn)
-        self._tracker = ProgressTracker(student_name)
+        # Tracker initialised after we know the student name.
+        # Web sessions use in-memory SQLite; CLI uses the persistent file.
+        self._tracker: ProgressTracker | None = None
         self._last_result: GradeResult | None = None
 
     # ── Compose ──────────────────────────────────────────────────────────────
@@ -344,6 +347,18 @@ class SQLTutorApp(App[None]):
         yield Footer()
 
     def on_mount(self) -> None:
+        if self.student_name:
+            self._init_with_student(self.student_name, db_path=str(DB_PATH_CLI))
+        else:
+            self.push_screen(WelcomeScreen(), callback=self._on_welcome_done)
+
+    def _on_welcome_done(self, name: str) -> None:
+        self._init_with_student(name, db_path=":memory:")
+
+    def _init_with_student(self, name: str, db_path: str) -> None:
+        self.student_name = name
+        self._tracker = ProgressTracker(name, db_path=db_path)
+        self.query_one("#student-label", Label).update(f"  📊  {name}")
         self._populate_navigator()
         self._refresh_score_bar()
 
@@ -357,13 +372,12 @@ class SQLTutorApp(App[None]):
         for ex in EXERCISES:
             if ex.module != current_module:
                 current_module = ex.module
-                # Short module label for the sidebar (e.g. "I · Market Data")
                 short_label = ex.module
                 header = ListItem(Label(f"[bold]{short_label}[/bold]"))
                 header.add_class("module-header")
                 lv.append(header)
 
-            completed = self._tracker.is_completed(ex.id)
+            completed = self._tracker.is_completed(ex.id) if self._tracker else False
             status    = "✅" if completed else "○ "
             label_txt = f"  {status} {TIER_ICON[ex.tier]} {ex.id}  {ex.title}"
             item    = ListItem(Label(label_txt))
@@ -481,7 +495,8 @@ class SQLTutorApp(App[None]):
 
         if result.passed:
             score_delta = {0: 10, 1: 6, 2: 3}.get(self.hint_level, 3)
-            self._tracker.record(ex.id, passed=True, hint_level=self.hint_level)
+            if self._tracker:
+                self._tracker.record(ex.id, passed=True, hint_level=self.hint_level)
             self._populate_navigator()
             self._refresh_score_bar()
             self._set_feedback(
@@ -490,7 +505,8 @@ class SQLTutorApp(App[None]):
                 f"[bold cyan]🎓 Key Takeaway:[/bold cyan] {ex.key_takeaway}"
             )
         else:
-            self._tracker.record(ex.id, passed=False, hint_level=self.hint_level)
+            if self._tracker:
+                self._tracker.record(ex.id, passed=False, hint_level=self.hint_level)
             self._set_feedback(f"[bold red]{result.feedback}[/bold red]")
 
         # Populate result table
@@ -564,18 +580,20 @@ class SQLTutorApp(App[None]):
     # ── Score bar ─────────────────────────────────────────────────────────────
 
     def _refresh_score_bar(self) -> None:
-        score     = self._tracker.total_score()
-        completed = self._tracker.completed_count()
+        score     = self._tracker.total_score()     if self._tracker else 0
+        completed = self._tracker.completed_count() if self._tracker else 0
         total     = len(EXERCISES)
         max_score = total * 10
 
         modules   = get_ordered_modules()
         mod_parts = []
         for mod in modules:
-            short = mod.split("·")[0].strip()   # "I", "II", "III", "IV"
+            short = mod.split("·")[0].strip()
             done  = sum(
                 1 for ex in EXERCISES
-                if ex.module == mod and self._tracker.is_completed(ex.id)
+                if ex.module == mod
+                and self._tracker
+                and self._tracker.is_completed(ex.id)
             )
             size  = sum(1 for ex in EXERCISES if ex.module == mod)
             mod_parts.append(f"M{short}: [cyan]{done}/{size}[/cyan]")
