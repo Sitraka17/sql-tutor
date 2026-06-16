@@ -2,7 +2,36 @@
 
 **Durham Business School · By Sitraka Forler**
 
-An interactive terminal-based SQL learning application designed for Master's students in Quantitative Finance. Students write real financial SQL queries against in-memory DuckDB databases seeded with realistic OHLCV market data, trade ledgers, and macroeconomic indicators.
+An interactive SQL learning application designed for Master's students in Quantitative Finance. Students write real financial SQL queries against in-memory DuckDB databases seeded with realistic OHLCV market data, trade ledgers, and macroeconomic indicators.
+
+## 🎯 Choose Your Interface
+
+### 🖥️ **Web Version** (Modern UI — Recommended)
+- Modern, responsive browser-based interface
+- Beautiful dashboard with module navigator
+- Real-time SQL editor with syntax highlighting
+- Interactive database schema explorer
+- Progress tracking and scoring
+
+**Start web version:**
+```bash
+chmod +x start-web.sh
+./start-web.sh
+# Open http://localhost:3000
+```
+
+📖 **[View Web Version Guide →](WEB_README.md)**
+
+### 🖲️ **Terminal Version** (TUI)
+- Lightweight, terminal-only interface
+- Works over SSH
+- No browser required
+
+**Start terminal version:**
+```bash
+pip install -e .
+python -m sql_tutor
+```
 
 ---
 

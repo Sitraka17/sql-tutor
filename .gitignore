@@ -29,6 +29,17 @@ env/
 *.swp
 *.swo
 
+# Node / Frontend
+node_modules/
+npm-debug.log*
+yarn-error.log*
+frontend/dist/
+frontend/.env.local
+
+# FastAPI
+.sql_tutor_progress.db
+.env.local
+
 # Distribution
 *.tar.gz
 *.whl

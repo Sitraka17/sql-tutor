@@ -17,6 +17,17 @@ dependencies = [
     "numpy>=1.26.0",
 ]
 
+[project.optional-dependencies]
+web = [
+    "fastapi>=0.104.0",
+    "uvicorn>=0.24.0",
+    "python-multipart>=0.0.6",
+    "pydantic>=2.5.0",
+]
+dev = [
+    "pytest>=7.0.0",
+]
+
 [project.scripts]
 sql-tutor = "sql_tutor.__main__:cli"
 
